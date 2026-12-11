@@ -31,11 +31,9 @@ jobs:
             srv-daqml9navr4c738umoo0
             srv-daq68e0jo6nc73d8pc60
             srv-daq4vmek1f9s738gtfgg
-            srv-daq4vmek1f9s738gtfgg
             srv-dam8dfek1f9s73ekgbvg
           )
-          # De-duplicate the list defensively before issuing DELETE requests.
-          printf '%s\n' "${services[@]}" | sort -u | while read -r id; do
+          for id in "${services[@]}"; do
             code=$(curl -sS -o /tmp/render-delete-response.txt -w '%{http_code}' \
               -X DELETE "https://api.render.com/v1/services/$id" \
               -H "Authorization: Bearer $RENDER_API_KEY" \
