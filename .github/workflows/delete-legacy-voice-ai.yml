@@ -1,0 +1,50 @@
+name: Delete legacy voice AI services
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Type DELETE-9-VOICE-AI to confirm permanent deletion"
+        required: true
+        type: string
+
+jobs:
+  delete:
+    if: ${{ inputs.confirm == 'DELETE-9-VOICE-AI' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete the nine confirmed Render services
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${RENDER_API_KEY:-}" ]; then
+            echo "Missing repository secret RENDER_API_KEY"
+            exit 1
+          fi
+          services=(
+            srv-dbrf5dl6e07s73bgi9ug
+            srv-dbkhose1egvs73b0usk0
+            srv-dbkhkf142hec73cl5tk0
+            srv-dbkh8qrncjis73bgqutg
+            srv-dbkh4juc6qcc73fqhkgg
+            srv-daqml9navr4c738umoo0
+            srv-daq68e0jo6nc73d8pc60
+            srv-daq4vmek1f9s738gtfgg
+            srv-daq4vmek1f9s738gtfgg
+            srv-dam8dfek1f9s73ekgbvg
+          )
+          # De-duplicate the list defensively before issuing DELETE requests.
+          printf '%s\n' "${services[@]}" | sort -u | while read -r id; do
+            code=$(curl -sS -o /tmp/render-delete-response.txt -w '%{http_code}' \
+              -X DELETE "https://api.render.com/v1/services/$id" \
+              -H "Authorization: Bearer $RENDER_API_KEY" \
+              -H "Accept: application/json")
+            if [ "$code" = "204" ] || [ "$code" = "404" ] || [ "$code" = "410" ]; then
+              echo "$id: HTTP $code"
+            else
+              echo "$id: HTTP $code"
+              cat /tmp/render-delete-response.txt
+              exit 1
+            fi
+          done
